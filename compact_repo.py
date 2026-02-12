@@ -152,7 +152,7 @@ def read_text(path: Path, max_bytes: int) -> str | None:
 def main():
     ap = argparse.ArgumentParser(description="Pack current folder/repo into one big text file for LLM prompts.")
     ap.add_argument("path", nargs="?", default=".", help="Root path (default: current directory)")
-    ap.add_argument("-o", "--output", default="-", help="Output file (default: stdout)")
+    ap.add_argument("-o", "--output", default=None, help="Output file (default: {dirname}.txt; use '-' for stdout)")
     ap.add_argument("--untracked", action="store_true", help="Include untracked files (git repos only), excluding ignored")
     ap.add_argument("--max-file-bytes", type=int, default=800_000, help="Skip files larger than this (default: 800000)")
     ap.add_argument("--max-total-bytes", type=int, default=30_000_000, help="Stop after writing this many bytes (default: 30000000)")
@@ -167,6 +167,11 @@ def main():
     if not start.exists():
         print(f"Path not found: {start}", file=sys.stderr)
         sys.exit(2)
+
+    if args.output is None:
+        target_name = start.name or "repo"
+        args.output = str(start / f"{target_name}.txt")
+        print(f"Writing output to {args.output}", file=sys.stderr)
 
     use_git = is_git_repo(start)
     root = git_root(start) if use_git else start
